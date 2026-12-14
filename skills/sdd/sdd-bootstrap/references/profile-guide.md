@@ -201,10 +201,13 @@ reason:
    comment citing one becomes a dead and then a lying pointer. That rule lives in
    the `design-principles` skill, § "Comments", and `/sdd-build` applies it while
    writing.
-3. **The git surface is shared.** Commit messages, PR title and body and branch
-   descriptions are prose, but they are history read outside the project — CI,
-   other teams, future maintainers. They default to English so the shared record
-   stays readable to everyone; this is a convention, not a constraint.
+3. **The git surface is shared, and `GIT_LANGUAGE` decides its language.** Commit
+   descriptions and the PR title and body are prose, but they are history read outside
+   the project — CI, other teams, future maintainers. `GIT_LANGUAGE` null means English
+   so the shared record stays readable to everyone; a team that works in another
+   language sets it. The commit type and scope and the story key are never translated.
+   Branch descriptions are `/sdd-prepare`'s and stay English unless the developer names
+   the branch otherwise.
 
 `OUTPUT_LANGUAGE` is separate from all of it: it is what the skills speak in chat —
 announcements, questions, reports — and it never touches a file.
@@ -400,3 +403,7 @@ a requirement: without `codegraph` in `EXPECTED` the adapter is skipped and the 
 moves to the agent, and the validator says so as a note. Declaring it in the profile's
 own `ports` while leaving it out of `EXPECTED` is a different thing — a file
 contradicting itself — and that is an issue.
+
+## Commit conventions (`vcs.COMMIT_SKILLS`, `vcs.COMMIT_CONVENTION_FILES`)
+
+How `/sdd-commit` words its commits beyond plain conventional commits. `COMMIT_SKILLS` lists skill names (e.g. `conventional-commit`), `COMMIT_CONVENTION_FILES` lists paths (e.g. `docs/git-convention.md`); both null by default. `/sdd-commit` loads them before drafting and they win over its default shape, never over the index checklist or its `Never` list.

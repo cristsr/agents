@@ -145,6 +145,8 @@ const LISTS = [
   'intake.INTAKE_FORMATS',
   'mcp.EXPECTED',
   'stack.SKILLS',
+  'vcs.COMMIT_SKILLS',
+  'vcs.COMMIT_CONVENTION_FILES',
 ];
 
 
@@ -154,6 +156,7 @@ const PATHS_ON_DISK = [
   'paths.WORKING_DIRECTORY',
   'stack.STACK_REFS',
   'stack.MODULE_ROOT',
+  'vcs.COMMIT_CONVENTION_FILES',
 ];
 
 const issues = [];
@@ -432,10 +435,10 @@ for (const path of LISTS) {
 for (const path of PATHS_ON_DISK) {
   const v = get(path);
   if (!isSet(v)) continue;
-  if (path === 'stack.STACK_REFS') {
+  if (path === 'stack.STACK_REFS' || path === 'vcs.COMMIT_CONVENTION_FILES') {
     const refs = Array.isArray(v) ? v : [v];
     for (const ref of refs) {
-      if (typeof ref !== 'string') { issue(path, 'each entry must be a pack path string'); continue; }
+      if (typeof ref !== 'string') { issue(path, 'each entry must be a path string'); continue; }
       const expanded = ref.replace(/^~/, process.env.HOME ?? process.env.USERPROFILE ?? '~');
       const abs = isAbsolute(expanded) ? expanded : resolve(projectRoot, expanded);
       if (!existsSync(abs)) issue(path, `points at a path that does not exist: ${rel(abs, projectRoot)}`);

@@ -90,9 +90,14 @@ paths:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # OUTPUT_LANGUAGE is what the skills speak in chat; ARTIFACT_LANGUAGE is the prose
-# of the artifacts and follows OUTPUT_LANGUAGE when null. Two things stay English
+# of the artifacts and follows OUTPUT_LANGUAGE when null. One thing stays English
 # regardless of every key here: the structural section headings (the skills parse
-# them by name) and the git surface (history read outside the project).
+# them by name).
+#
+# GIT_LANGUAGE is the git surface: the description of commit messages and the title and
+# body of the PR, history read outside the project. Null means English, so the shared
+# record stays readable to everyone unless the team decides otherwise. The commit type
+# and scope, the story key and any quoted identifier are never translated.
 #
 # IDENTIFIER_LANGUAGE covers the whole CODE surface, not just the names: paths,
 # classes, fields, endpoints, YAML keys — plus code comments and test names. A
@@ -109,6 +114,7 @@ language:
   OUTPUT_LANGUAGE: null
   ARTIFACT_LANGUAGE: null
   IDENTIFIER_LANGUAGE: English
+  GIT_LANGUAGE: null
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Git is assumed: every skill that touches version control runs git directly.
@@ -116,6 +122,14 @@ vcs:
   REPO_TOPOLOGY: mono-repo        # mono-repo | multi-repo
   BASE_BRANCH: main
   PREP_SKILL: sdd-prepare
+
+  # Commit conventions /sdd-commit applies on top of conventional commits (type(scope):
+  # description, which is always the floor). COMMIT_SKILLS: skill names loaded by name
+  # (e.g. [conventional-commit]); COMMIT_CONVENTION_FILES: paths to read (e.g.
+  # [docs/git-convention.md]). Where they set a format, they win over the default shape.
+  # null/empty = plain conventional commits. A name or path that doesn't exist is reported.
+  COMMIT_SKILLS: null
+  COMMIT_CONVENTION_FILES: null
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Which stack this project is on and where its code lives — not how the stack does

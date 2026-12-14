@@ -118,7 +118,10 @@ Testing section says the gates were not run. Never report a pass you didn't see.
 - `WORKDIR_ACTIVE` — only to tell "not synced yet" from "wrong story number" in `Requires`
 - `WORKING_DIRECTORY`, `BASE_BRANCH` — the two gates in `Requires`, and the PR's base
 - `CI_GATES` (port) — named (not run) in the PR body's Testing section (Step 4)
+- `GIT_LANGUAGE` — the language of the commit descriptions and of the PR title and body;
+  unset or `null` means English. See "Output language"
 - `OUTPUT_LANGUAGE` — see "Output language"
+- `COMMIT_SKILLS`, `COMMIT_CONVENTION_FILES` — the project's commit conventions, loaded in Step 2; null/empty means plain conventional commits
 
 ---
 
@@ -143,10 +146,18 @@ git log --oneline -10
 - Split the changes into (a) ones that belong to this story and (b)
   unrelated changes (other work in progress on the same branch). When in
   doubt, ask the user — don't assume.
-- **Always use conventional commits**, regardless of past repo style. Every
+- **Load the project's commit conventions** before drafting any message: every skill in
+  `COMMIT_SKILLS` (by name) and every file in `COMMIT_CONVENTION_FILES` (read it). Where
+  they define the message shape (ticket prefix, allowed types, length, body/footer), they
+  override the default below; where they are silent, the default holds. A listed skill or
+  file that doesn't exist: say so and continue with the rest. The Step 3 index checklist and
+  the `Never` list are not overridable by a convention.
+- **Always use conventional commits** as the floor, regardless of past repo style. Unless a
+  loaded convention says otherwise, every
   message is `type(scope): description` — imperative mood, no period at end,
-  description in **English** (profile, language block: the git surface is English
-  regardless of `ARTIFACT_LANGUAGE`). Scopes match the module/package name
+  description in `GIT_LANGUAGE` (profile, language block; English when unset),
+  regardless of `ARTIFACT_LANGUAGE`. The `type` and the `scope` are identifiers and
+  stay as the convention spells them. Scopes match the module/package name
   (e.g. `finances`, `ledger`, `core`, `shared`). See
   [conventionalcommits.org](https://www.conventionalcommits.org/).
 
@@ -182,7 +193,7 @@ never one giant commit; a `fast` story has exactly one group, so exactly one com
 
 1. Run the index checklist above.
 2. `git commit -m "..."` using conventional-commit format:
-   `type(scope): description` in English.
+   `type(scope): description` in `GIT_LANGUAGE` (or the loaded convention's shape).
 3. Repeat for the next group.
 
 The commit covering the `work/done/spec-<number>/` archive (the `mv`
@@ -194,15 +205,16 @@ final summary so the user decides what to do with them.
 
 ## Step 4: Draft the PR (text only, not executed)
 
-**Title** — conventional commit plus the story key (in English):
+**Title** — conventional commit plus the story key (the short title in `GIT_LANGUAGE`):
 
 ```
-<type>(<scope>): spec-<number> <short story title in English>
+<type>(<scope>): spec-<number> <short story title in GIT_LANGUAGE>
 ```
 
-e.g. `feat(movement): spec-0009 add transfers between own accounts`.
+e.g. `feat(movement): spec-0009 add transfers between own accounts` in English.
 
-**Body** (markdown, always in English). The testing line reports the gate result
+**Body** (markdown, in `GIT_LANGUAGE`; the example below is in English, so write the
+section headings and the prose in the configured language). The testing line reports the gate result
 `/sdd-sync` already produced in its Step 2; write the result, not where it came from —
 a PR is read by people who don't run this pipeline, and naming the skill that
 produced a line tells them nothing they can act on:
@@ -278,7 +290,9 @@ resolution.
 ## Output language
 **Conversational output** follows `~/.agents/references/chat-conventions.md` - the six blocks (announce, progress, question, summary, stop, handoff).
 
-**Commit messages and the PR are written in English** — always, and deliberately
-independent of `ARTIFACT_LANGUAGE`: git history and the PR are the repo's shared
-record, read outside the project. The profile's language block states this exception
-explicitly, so it isn't a decision this skill makes on its own.
+**Commit descriptions and the PR title and body follow `GIT_LANGUAGE`** (profile, language
+block), deliberately independent of `ARTIFACT_LANGUAGE`: git history and the PR are the
+repo's shared record, read outside the project. Unset or `null` means English, so a
+project that never declares the key keeps the previous behavior. The commit `type` and
+`scope`, the story key and every path or symbol quoted from the code are identifiers and
+stay verbatim. The language is the profile's decision, not this skill's.

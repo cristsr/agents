@@ -215,8 +215,8 @@ skills, parsed by name: `## Acceptance Criteria`, `## Ambiguity Resolution`,
 Translating one breaks the pipeline; only the text *under* it follows
 `ARTIFACT_LANGUAGE`. Front-matter keys and values are identifiers too.
 
-**The git surface stays in English**: commit messages, PR title and body, branch
-descriptions — shared history read outside the project.
+**The git surface follows `GIT_LANGUAGE`** (English when unset): commit descriptions and
+the PR title and body — shared history read outside the project.
 
 ## Ports
 
