@@ -36,3 +36,11 @@ Context: `/sync spec-0015` closes a story that added `apps/notifications`.
 `design.md` has:
 
 ```markdown
+
+### Example 3: automatic suggestion when /sdd-build closes
+
+Context: `/build spec-0010` finished all tasks and the user replies "approved".
+
+1. Suggest: "Run `/sync spec-0010` to sync the documentation."
+2. If the user confirms, run the full workflow from Step 1.
+3. On close, in turn suggest `/commit spec-0010`.

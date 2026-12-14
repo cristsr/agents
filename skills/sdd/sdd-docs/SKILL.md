@@ -2,20 +2,13 @@
 name: sdd-docs
 description: >
   Bootstraps and maintains docs/architecture/ as a system-wide C4 model:
-  context.md (Level 1 — actors and external systems) and containers.md
-  (Level 2 — apps/microservices, shared libs, integrations). Doesn't
-  document a single module — each story's sequence diagram and component
-  diagram (C4 Level 3) are produced by /sdd-design and promoted by /sdd-sync
-  directly to apps/{app}/docs/{module}/.
-  Use when the user says "/sdd-docs", "/sdd-docs spec-XXXX",
-  "bootstrap the architecture documentation", "update the architecture
-  diagram", or when /sdd-sync reads that a closed story's design.md flagged
-  "Yes" in its "Global Architecture Impact" section (new module/app,
-  new/removed integration, new actor) and invokes this skill with the
-  concrete node/edge already specified to refresh docs/architecture/.
-  Do NOT use for per-module docs (sequence diagram.md, C4 Level 3
-  component.md, api.yaml, data-model.md of a single story) — that's
-  /sdd-design + /sdd-sync, not this skill.
+  context.md (Level 1, actors and external systems) and containers.md
+  (Level 2, apps, shared libs, integrations). Not per-module docs.
+  Use when the user says "/sdd-docs", "bootstrap the architecture documentation",
+  "update the architecture diagram", or when /sdd-sync passes a design.md
+  "Global Architecture Impact: Yes" with the concrete node/edge.
+  Do NOT use for a story's sequence diagram, C4 Level 3 component.md, api.yaml or
+  data-model.md (use /sdd-design, then /sdd-sync promotes them).
 ---
 
 # docs
@@ -255,31 +248,6 @@ Summary: which file(s) were touched and what was added/removed from each.
 
 A full worked run — a bootstrap and a surgical update — is in
 `references/example.md`. Read it when the shape of the output is in doubt.
-
----
-
-## Global Architecture Impact
-
-**Does it touch global architecture?** Yes.
-
-- **Level:** Container (Level 2)
-- **Change:** new microservice
-- **Concrete node/edge:** add node `notifications`; edge
-  `ledger -. events .-> notifications`.
-```
-
-Actions:
-1. `/sdd-sync` reads the section — it says Yes, level Container.
-2. Invokes `/docs spec-0015`, passing along the already-specified
-   node/edge.
-3. Update mode: adds the `notifications` node and the
-   `ledger -. events .-> notifications` edge directly to
-   **`containers.md`** — no need to infer anything from a diff. `context.md`
-   isn't touched because `design.md` marked the level as Container, not
-   Context.
-
-Result: `containers.md` reflects the new microservice; `context.md` stays
-untouched because the change didn't belong there.
 
 ---
 

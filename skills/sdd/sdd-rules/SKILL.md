@@ -1,19 +1,15 @@
 ---
 name: sdd-rules
 description: >
-  Creates or amends a project's constitution — the non-negotiable principles
-  governing design, implementation and review — by interviewing the developer
-  category by category (architecture, testing, security, data, delivery),
-  turning each answer into a testable MUST/SHALL article with the gate that
-  catches a violation, and writing a versioned `docs/rules.md`.
+  Creates or amends a project's constitution, the non-negotiable principles for
+  design, implementation and review: interviews the developer by category
+  (architecture, testing, security, data, delivery), turns each answer into a
+  testable MUST/SHALL article with its gate, and writes a versioned docs/rules.md.
   Use when the user says "/sdd-rules", "the constitution", "create the rules",
-  "define the project's principles", "generate rules.md", "the project's
-  non-negotiable rules", "crea las reglas del proyecto", "la constitución",
-  "define los principios del proyecto", or wants to establish or amend
-  project-wide governing principles that /sdd-design and /sdd-plan validate against.
-  Do NOT use to edit a single user story's artifacts (use /sdd-refine), to capture
-  per-story technical context (use /sdd-clarify), or to document code conventions
-  that are descriptive rather than governing (those live in docs/).
+  "generate rules.md", "crea las reglas del proyecto", "la constitución", or wants
+  to establish or amend principles that /sdd-design and /sdd-plan validate against.
+  Do NOT use to edit a story's artifacts (use /sdd-refine), to capture per-story
+  technical context (use /sdd-clarify), or for descriptive code conventions (docs/).
 ---
 
 # rules

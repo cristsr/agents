@@ -43,3 +43,41 @@ origin: audit:hexagonal-2026-08-10#H3
 ---
 
 # spec-0028: Typed read ports for the read side
+
+
+## Framing-block fragments
+
+The framing and AC blocks of the two items above, as `spec.md` would carry them.
+
+````markdown
+## Defect
+
+**Symptom:** the balance counts transfers between the same user's accounts twice.
+**Reproduction:** record a transfer between two of your own accounts and query the balance.
+**Expected:** the transfer is counted once.
+**Actual:** it's counted twice.
+**Impact:** the displayed balance is wrong for any user with internal transfers.
+[NEEDS CLARIFICATION: which version/projector introduced it? does it affect the already-persisted read model?]
+
+## Acceptance Criteria
+
+### AC-1: An internal transfer is counted once
+The balance of a user with transfers between their own accounts reflects the amount only once.
+
+---
+
+## Technical Debt
+
+**Current situation:** use cases read from the generic `ReadModelStore` and know the
+projections' physical schema (table names, `snake_case`, nullability).
+**Risk or cost:** any schema change breaks the application layer, and per-user scoping
+is resolved in memory instead of in the database.
+**Desired state:** each use case reads through its own typed port.
+
+## Acceptance Criteria
+
+### AC-1: `application/` doesn't know the read model
+No file under `apps/ledger/src/**/application/` imports `ReadModelStore`.
+
+No "As a maintainer / I want", no footnote apologizing for not being a product story.
+````
