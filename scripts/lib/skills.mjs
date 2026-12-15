@@ -14,6 +14,7 @@
 // a `SKILL.md`, at whatever depth.
 
 import { readdirSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 
 /**
@@ -35,6 +36,8 @@ export function discoverSkills(root) {
       return;
     }
     if (entries.some((e) => e.isFile() && e.name === 'SKILL.md')) {
+      // A skill some installer dropped here and git ignores is not this ecosystem's.
+      if (dir !== root && spawnSync('git', ['check-ignore', '-q', '.'], { cwd: dir }).status === 0) return;
       out.push({
         name: dir.split(/[\\/]/).pop(),
         dir,
