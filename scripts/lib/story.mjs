@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { workdir } from './profile.mjs';
+import { parseSlices, sliceDirName, splitSliceId } from './slices.mjs';
 
 /** `hu.md` is spec.md's legacy name (items predating the rename). */
 const SPEC_NAMES = ['spec.md', 'hu.md'];
@@ -20,6 +21,11 @@ const SPEC_NAMES = ['spec.md', 'hu.md'];
  * Returns the resolved paths and the text of every artifact that exists.
  */
 export function readStory(profile, storyId) {
+  const { specId, slice } = splitSliceId(storyId);
+  // A story whose own id ends in a number (`release-1.2`) is not a part of another.
+  const whole = isDir(workdir(profile, storyId, 'active')) || isDir(workdir(profile, storyId, 'done'));
+  if (slice !== null && !whole) return readSlice(profile, storyId, specId, slice);
+
   const active = workdir(profile, storyId, 'active');
   const done = workdir(profile, storyId, 'done');
 
@@ -43,6 +49,59 @@ export function readStory(profile, storyId) {
     story.text[id] = story.files[id] ? read(story.files[id]) : null;
   }
   return story;
+}
+
+/**
+ * One part of a spec, as a story of its own: the artifacts of its folder, and a
+ * composed spec holding only its criteria and its own route — so every parser and
+ * gate downstream reads a part exactly as it reads a whole story.
+ */
+function readSlice(profile, storyId, specId, number) {
+  const parent = readStory(profile, specId);
+  const slices = parseSlices(parent.text.spec) ?? [];
+  const part = slices.find((s) => s.number === number) ?? null;
+  const story = { id: storyId, dir: null, location: null, files: {}, text: {}, slice: part, slices };
+  if (!parent.dir || !part) return story;
+
+  const dir = join(parent.dir, 'slices', sliceDirName(part));
+  const file = (name) => (existsSync(join(dir, name)) ? join(dir, name) : null);
+  Object.assign(story, { dir, location: parent.location });
+  story.files = {
+    spec: parent.files.spec,
+    slice: file('slice.md'),
+    context: file('context.md'),
+    design: file('design.md'),
+    plan: file('plan.md'),
+    docs: isDir(join(dir, 'docs')) ? join(dir, 'docs') : null,
+    branch: file('.branch'),
+  };
+  for (const id of ['slice', 'context', 'design', 'plan']) {
+    story.text[id] = story.files[id] ? read(story.files[id]) : null;
+  }
+  story.text.spec = composeSpec(parent.text.spec, part, story.text.slice);
+  return story;
+}
+
+const ROUTE_HEADINGS = /^##\s+(Tier Rationale|Build Mode Rationale|Change Surface|AC Coverage)\s*$/i;
+
+function composeSpec(specText, part, sliceDoc) {
+  const lines = specText.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').split(/\r?\n/);
+  const kept = [];
+  let skipping = 0;
+  for (const line of lines) {
+    const heading = line.match(/^(#{1,6})\s/);
+    if (heading && skipping && heading[1].length <= skipping) skipping = 0;
+    const ac = line.match(/^###\s+AC-(\d+)\s*:/i);
+    if (ac && !part.acs.includes(`AC-${ac[1]}`)) skipping = 3;
+    else if (ROUTE_HEADINGS.test(line)) skipping = 2;
+    if (!skipping) kept.push(line);
+  }
+  // The spec's `tier` and `build_mode` are its own: a part declares its route in slice.md.
+  const own = frontMatter(sliceDoc) ?? {};
+  const fm = { ...frontMatter(specText), tier: own.tier, build_mode: own.build_mode };
+  const head = Object.entries(fm).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
+  const body = (sliceDoc ?? '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  return `---\n${head}\n---\n${kept.join('\n')}\n${body}`;
 }
 
 function isDir(path) {
