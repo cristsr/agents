@@ -21,6 +21,14 @@ command comes next.
 
 ---
 
+## Parts of a sliced spec
+
+For a spec with parts the script also returns `slices`: render one line per part
+(`blocked`, `ready`, `in-progress`, `synced`, `closed`) and what blocks it. A part id reports
+that part's own pipeline. A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

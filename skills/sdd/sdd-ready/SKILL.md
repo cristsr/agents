@@ -43,6 +43,18 @@ write them, and one consolidated report.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins.
+
+- **A part id:** `/sdd-route <part>` → `/sdd-prepare` → `/sdd-scan`. No clarification and no
+  review run; a `gate` part has nothing to get ready. Next: `/sdd-design <part>` at `full` +
+  `tdd`, otherwise `/sdd-forge <part>`.
+- **A spec that already declares parts:** chain only up to the review, then stop and list the
+  parts that can start.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

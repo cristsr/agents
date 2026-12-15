@@ -30,6 +30,15 @@ Execute the phases below in order.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. On a spec, `## Slices` is refined like any section: a part that is
+`closed` or `synced` is frozen (neither its row nor its criteria change), and the validator
+must pass afterwards. On a part id, refine the files in its folder; a criterion is corrected
+in the spec's `spec.md`.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

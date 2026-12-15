@@ -39,6 +39,19 @@ only the user.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. Where this section and the rows below disagree, this section wins.
+
+- **A part id:** the part stays under `WORKDIR_ACTIVE`; require its `**Synced:**` line
+  instead of the archive. Commit in each `Path` of `## Repos`, leaving out everything under
+  `WORKDIR_ACTIVE`, and draft one PR per repository.
+- **The spec id, after it closed:** the archived folder is what remains to commit, on a
+  branch of its own cut from `BASE_BRANCH`: ask its name and create it with
+  `git checkout -b`, allowed for this one case.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

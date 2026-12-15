@@ -38,6 +38,13 @@ why separated: `references/why-rpi.md`.
 
 ---
 
+## Parts of a sliced spec
+
+Clarification happens once, on the spec. Given a part id, stop: "Clarify the spec,
+not a part: run `/sdd-clarify <spec>`." Run it on the spec before any part starts.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

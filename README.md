@@ -137,6 +137,22 @@ the story mechanically when either fails; and a reduced tier whose check cannot 
 takes it on its own. The contract is `~/.agents/contracts/TIERS.md`; the reading that
 picks the value is `sdd-route/references/tier-inference.md`.
 
+## Parts of a spec
+
+A spec that spans several repositories, or has a deploy in the middle, can declare
+`## Slices`: parts that own their criteria, depend on each other or run in parallel, and
+walk their own flow. The spec stays one contract.
+
+```
+once:          /sdd-spec → /sdd-route → /sdd-prepare → /sdd-scan → /sdd-clarify → /sdd-route (approves the parts)
+code part:     /sdd-route spec-0010.1 → /sdd-prepare → … → /sdd-sync → /sdd-commit
+gate part:     /sdd-sync spec-0010.2        (records the evidence)
+close:         /sdd-sync spec-0010          (every part closed) → /sdd-commit spec-0010
+```
+
+A part that depends on another starts once that one is merged. Two parts in the same
+repository at once use a `git worktree`. The contract is `~/.agents/contracts/SLICES.md`.
+
 ## Build modes
 
 A story declares its carril in `spec.md`'s front matter. `/sdd-route` resolves it, and

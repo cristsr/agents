@@ -43,6 +43,13 @@ plan.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins. Correct the criterion in the spec's `spec.md` and append the task to
+the part's `plan.md`. A part already merged is fixed on a new branch.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

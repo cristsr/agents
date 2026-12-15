@@ -51,6 +51,26 @@ gate check, but the git close-out lives in `/sdd-commit`.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. Where this section and the rows below disagree, this section wins.
+
+- **A `code` part:** promote its docs and decisions inside its `Path` of `## Repos`, append
+  `## Closure` with `**Synced:** <date>` to its `slice.md`, and move nothing. Then suggest
+  `/sdd-commit <part>`.
+- **A `gate` part:** require its dependencies `closed` (`status.mjs <part>`), take the
+  evidence (the output of a check, or the developer's confirmation with a reference) and
+  write it under `## Evidence` in its `slice.md`. Nothing is promoted. Without evidence the
+  part stays open.
+- **The spec id, with parts:** require every part `closed`; otherwise list the pending ones
+  and change nothing. Run `git worktree remove` on each part's worktree, never with
+  `--force` — one with pending changes stays and is reported — then archive the folder with
+  Step 5. There is no design to promote at this level.
+- **Branch gate:** it applies to a `code` part, in each of its checkouts. A `gate` part and the
+  spec-level close have no working branch and run from `BASE_BRANCH`.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

@@ -34,3 +34,9 @@ framework, a tool, a tracker, a diagram notation, a stack convention — is an *
 resolution**. The profile's value wins wherever the two disagree.
 
 Each skill lists the keys it actually reads under **Profile keys** in its `Contract`.
+
+## Parts of a spec
+
+An item id ending in `.<n>` (`spec-0010.2`) is one part of a sliced spec. Resolve it as
+`~/.agents/contracts/SLICES.md` says before applying any path a skill shows: that file
+maps the workspace, `spec.md` and the code roots for a part.

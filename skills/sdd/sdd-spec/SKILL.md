@@ -36,6 +36,15 @@ reads this file right after and infers it.
 
 ---
 
+## Parts of a sliced spec
+
+When the input already divides the work, transcribe the division into `## Slices` (between
+the last AC and `## Business Rules`), in the table shape of `~/.agents/contracts/SLICES.md`,
+and report the parts in the summary. Never invent a division the input does not state: that
+proposal is `/sdd-route`'s, after clarification.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as
