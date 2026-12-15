@@ -99,3 +99,10 @@ test('fast-tier types with no TESTS adapter are warned about', () => {
   const { out } = validate('SCHEMA_VERSION: 3\n\nitems:\n  ITEM_TYPES: [feat, bug]\n  FAST_TIER_TYPES: [bug]\n');
   assert.match(out, /ports\.TESTS/);
 });
+
+test('a worktree pattern that cannot tell parts apart is rejected', () => {
+  const bad = validate('SCHEMA_VERSION: 3\n\npaths:\n  WORKTREE_PATTERN: .worktrees/{{REPO}}\n');
+  assert.match(bad.out, /WORKTREE_PATTERN.*\{\{STORY_ID\}\}/s);
+  const good = validate('SCHEMA_VERSION: 3\n\npaths:\n  WORKTREE_PATTERN: wt/{{STORY_ID}}.{{SLICE}}\n');
+  assert.doesNotMatch(good.out, /WORKTREE_PATTERN/);
+});

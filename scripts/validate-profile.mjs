@@ -450,6 +450,13 @@ for (const path of PATHS_ON_DISK) {
   const abs = isAbsolute(expanded) ? expanded : resolve(projectRoot, expanded);
   if (!existsSync(abs)) issue(path, `points at a path that does not exist: ${rel(abs, projectRoot)}`);
 }
+const worktrees = get('paths.WORKTREE_PATTERN');
+if (isSet(worktrees)) {
+  const needed = ['{{STORY_ID}}', '{{SLICE}}', ...(get('vcs.REPO_TOPOLOGY') === 'multi-repo' ? ['{{REPO}}'] : [])];
+  const missing = needed.filter((token) => !String(worktrees).includes(token));
+  if (missing.length) issue('paths.WORKTREE_PATTERN', `must contain ${missing.join(', ')} — two worktrees would share a path`);
+}
+
 const wd = get('paths.WORKING_DIRECTORY');
 if (isSet(wd) && typeof wd === 'string' && !isAbsolute(wd)) {
   issue('paths.WORKING_DIRECTORY', 'must be absolute — every skill checks its cwd against it');

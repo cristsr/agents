@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { loadProfile, listStories, storyIdMatcher, workdirBase } from './lib/profile.mjs';
 import { rel as toRel } from './lib/paths.mjs';
 import { readStory, acceptanceCriteria, clarificationMarkers, tasks, acCoverage, traceability, buildMode, tier, hasHeading, section } from './lib/story.mjs';
+import { sliceStatus, splitSliceId } from './lib/slices.mjs';
 
 // ── The pipeline graph ──────────────────────────────────────────────────────
 // Order here is dependency order; ties break by declaration order, so the first
@@ -74,6 +75,30 @@ function pipelineFor(mode, storyTier) {
   return nodes;
 }
 
+/**
+ * The graph of one part: clarification happened at spec level, so it starts at its
+ * own route. A `gate` has nothing but its close.
+ */
+function slicePipeline(part, mode, storyTier) {
+  const nodes = pipelineFor(mode, storyTier).map((node) => ({ ...node }));
+  const set = (id, patch) => Object.assign(nodes.find((n) => n.id === id), patch);
+  set('clarify', { skipped: true });
+  if (part.type === 'gate') {
+    for (const id of ['context', 'route', 'design', 'plan', 'build']) set(id, { skipped: true });
+    set('sync', { requires: ['spec'] });
+    return nodes;
+  }
+  if (storyTier === 'fast') return nodes.map((n) => (n.id === 'route' ? { ...n, skipped: false, requires: ['spec'] } : n.id === 'build' ? { ...n, requires: ['route'] } : n));
+  set('route', { requires: ['spec'] });
+  set('context', { requires: ['route'] });
+  set('design', { requires: ['context'] });
+  if (nodes.find((n) => n.id === 'design').skipped) set('plan', { requires: ['context'] });
+  // A part is routed before it is surveyed, and the graph is read in order.
+  const route = nodes.splice(nodes.findIndex((n) => n.id === 'route'), 1)[0];
+  nodes.splice(1, 0, route);
+  return nodes;
+}
+
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');
 const all = argv.includes('--all');
@@ -117,6 +142,10 @@ function buildReport(storyId) {
   const story = readStory(profile, storyId);
   if (!story.dir) return null;
 
+  const part = story.slice ?? null;
+  const parts = part ? null : sliceStatus(profile, storyId);
+  const self = part ? sliceStatus(profile, splitSliceId(storyId).specId).find((s) => s.number === part.number) : null;
+
   const markers = clarificationMarkers(story.text.spec);
   const acs = acceptanceCriteria(story.text.spec);
   const taskList = tasks(story.text.plan);
@@ -128,7 +157,13 @@ function buildReport(storyId) {
   // The tier decides where the story closes: a plan's `## AC Coverage` for full and
   // standard, spec.md's own for fast — which writes no plan at all.
   const coverage = acCoverage(fastTier ? story.text.spec : story.text.plan);
-  const pipeline = pipelineFor(mode, storyTier);
+  const pipeline = part ? slicePipeline(part, mode, storyTier) : pipelineFor(mode, storyTier);
+  const allClosed = parts?.every((s) => s.closed);
+  if (parts) {
+    // The parts replace design, plan and build; only the spec-level close remains.
+    for (const node of pipeline) if (['design', 'plan', 'build'].includes(node.id)) node.skipped = true;
+    Object.assign(pipeline.find((n) => n.id === 'sync'), { requires: ['route', 'slices'] });
+  }
 
   // Satisfaction per artifact. `clarify` is not done while unresolved markers
   // remain: /sdd-clarify's own contract is to leave zero, so a spec still carrying
@@ -148,6 +183,21 @@ function buildReport(storyId) {
       : taskList.length > 0 && doneTasks.length === taskList.length,
     sync: closed,
   };
+  if (part) {
+    satisfied.clarify = false;
+    satisfied.route = Boolean(story.files.slice);
+    satisfied.sync = self.closed || self.status === 'synced';
+  }
+  if (parts) satisfied.slices = allClosed;
+  const siblings = part ? sliceStatus(profile, splitSliceId(storyId).specId) : [];
+  const dependencies = (part?.dependsOn ?? []).map((n) => {
+    const s = siblings.find((x) => x.number === n);
+    return { id: `${splitSliceId(storyId).specId}.${n}`, status: s?.status ?? 'unknown', pending: s?.pending ?? [] };
+  });
+  const waiting = dependencies.find((d) => d.status !== 'closed');
+  // A `gate` has no stage before its close, so the dependency is what holds it.
+  if (part?.type === 'gate') Object.assign(pipeline.find((n) => n.id === 'sync'), { requires: ['spec', 'dependencies'] });
+  satisfied.dependencies = !waiting;
 
   const artifacts = pipeline.map((node) => {
     const missingDeps = node.requires.filter((dep) => !satisfied[dep]);
@@ -179,6 +229,8 @@ function buildReport(storyId) {
   if ((story.files.plan || fastTier) && !story.files.branch && !closed) {
     warnings.push('no `.branch` marker — /sdd-prepare never ran');
   }
+  if (self?.blockedBy.length) warnings.push(`blocked by slice ${self.blockedBy.join(', ')}`);
+  if (self?.status === 'synced') warnings.push(`awaiting merge: ${self.pending.join(', ')}`);
   if (story.files.plan && traceability(story.text.plan) === null) {
     warnings.push('plan.md has no `### AC → Task traceability` table');
   }
@@ -205,7 +257,26 @@ function buildReport(storyId) {
     warnings.push(`${next.id} is unfinished but later stages are done — re-running that stage would discard built work`);
   }
 
+  let command = next && nextNode && !closed
+    ? (regression ? `/hotfix ${storyId}` : `${nextNode.command} ${storyId}`)
+    : null;
+  // With parts, the way forward is inside one of them.
+  if (parts && !closed && satisfied.route) {
+    const open = parts.find((s) => s.status === 'in-progress') ?? parts.find((s) => s.status === 'ready')
+      ?? parts.find((s) => s.status === 'synced');
+    if (open) {
+      const id = `${storyId}.${open.number}`;
+      command = open.status === 'synced' ? `/sdd-commit ${id}` : buildReport(id).next.command;
+    }
+  }
+
+  // A part cannot start while a dependency is open: the way forward is over there.
+  const held = Boolean(waiting) && !closed;
+  if (held) command = buildReport(waiting.id).next.command;
+
   return {
+    ...(part && { dependencies }),
+    ...(parts && { slices: parts.map(({ folder, ...s }) => ({ ...s, id: `${storyId}.${s.number}` })) }),
     storyId,
     root: profile.root,
     location: story.location,
@@ -216,8 +287,8 @@ function buildReport(storyId) {
     next: nextNode && !closed
       ? {
           artifact: next.id,
-          command: regression ? `/hotfix ${storyId}` : `${nextNode.command} ${storyId}`,
-          blocked: next.status === 'blocked',
+          command,
+          blocked: held || next.status === 'blocked',
           regression,
           regressedStage: regression ? next.id : null,
         }
@@ -257,7 +328,9 @@ function output(report) {
   console.log(`${report.storyId} · ${report.location}${tierLabel}${modeLabel}${report.branch ? ` · ${report.branch}` : ''}\n`);
   // A skipped stage is skipped by one of two axes, and naming the wrong one sends the
   // developer to the profile instead of to spec.md's front matter.
-  const skipNote = (id) => (id === 'design' && report.buildMode === 'evidence'
+  const skipNote = (id) => (report.slices && ['design', 'plan', 'build'].includes(id)
+    ? 'done part by part'
+    : id === 'design' && report.buildMode === 'evidence'
     ? 'not required in evidence mode'
     : `not required in the ${report.tier} tier`);
   for (const a of report.artifacts) {
@@ -266,6 +339,13 @@ function output(report) {
       ? `blocked: needs ${a.missingDeps.join(', ')}`
       : a.status === 'skipped' ? skipNote(a.id) : detail[a.id] ?? '';
     console.log(`  ${glyph[a.status]} ${name} ${suffix}`.trimEnd());
+  }
+  if (report.slices) {
+    console.log('');
+    for (const s of report.slices) {
+      const why = s.status === 'blocked' ? ` (by ${s.blockedBy.join(', ')})` : '';
+      console.log(`  ${s.id.padEnd(14)} ${s.type.padEnd(5)} ${s.status}${why} · ${s.name}`);
+    }
   }
   if (report.warnings.length) {
     console.log('');

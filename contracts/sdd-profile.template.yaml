@@ -87,6 +87,10 @@ paths:
   WORKING_DIRECTORY: null
   WORKDIR_ACTIVE: work/active/{{STORY_ID}}/
   WORKDIR_DONE: work/done/{{STORY_ID}}/
+  # Where the git worktree of a spec part goes, used when another part already holds
+  # that repository. Tokens: {{STORY_ID}}, {{SLICE}}, {{SLICE_NAME}}, {{REPO}}.
+  # null = .worktrees/{{STORY_ID}}.{{SLICE}}-{{SLICE_NAME}}/{{REPO}}
+  WORKTREE_PATTERN: null
 
 # ─────────────────────────────────────────────────────────────────────────────
 # OUTPUT_LANGUAGE is what the skills speak in chat; ARTIFACT_LANGUAGE is the prose
