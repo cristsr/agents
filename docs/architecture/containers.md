@@ -4,7 +4,7 @@ The units inside the boundary and the real relationships between them. Nothing h
 is deployed to a server: this system is distributed by being installed into a
 harness, so a container is a directory with one owner and one reason to change.
 This file changes whenever such a unit or an integration is added or removed.
-Last updated: 2026-08-17.
+Last updated: 2026-12-15.
 
 ```mermaid
 graph TB
@@ -26,6 +26,7 @@ graph TB
   project["Project repository"]
   mcp["MCP servers"]
   ci["GitHub Actions"]
+  github["GitHub"]
 
   skills -- "cite keys and call ports declared in" --> contracts
   skills -- "load templates and inherit port adapters from" --> stacks
@@ -45,6 +46,7 @@ graph TB
 
   skills -- "read and write the story workspace in" --> project
   skills -- "resolve CODE_SURVEY against" --> mcp
+  lib -- "reads each slice's pull request merge state with gh from" --> github
 ```
 
 ## Containers

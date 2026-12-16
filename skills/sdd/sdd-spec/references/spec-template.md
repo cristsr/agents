@@ -106,6 +106,15 @@ WHEN <trigger>, THE SYSTEM SHALL <response>.
      behavior — never a class name, a framework decision or an execution step. -->
 
 
+## Slices
+
+<!-- OPTIONAL: only when the input divides the work into parts. The shape and its rules
+     are `~/.agents/contracts/SLICES.md`'s; drop the section otherwise. -->
+
+| # | Name | Type | ACs | Depends on |
+|---|---|---|---|---|
+| 1 | <kebab-case> | <code or gate> | AC-1 | — |
+
 ## Business Rules
 
 <!-- OPTIONAL: Include only if the input explicitly provides business rules.

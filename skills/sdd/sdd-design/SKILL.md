@@ -47,6 +47,13 @@ in. Two profile axes select their shape:
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins. Design only the part's criteria; its `tier` decides whether this
+stage exists.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

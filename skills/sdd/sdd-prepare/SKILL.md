@@ -37,6 +37,30 @@ tier, and the same run serves all three.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins.
+
+For a part, around the steps below:
+
+1. **Gate:** `node ~/.agents/scripts/status.mjs <part> --json`. A dependency that is not
+   `closed` stops the run, naming it and what is pending. One that is `synced` but whose merge
+   git and `gh` cannot see: ask the developer whether it is merged, and on yes append
+   `**Merged:** `<repo>` (confirmed)` to that part's `## Closure`. A `gate` part stops here:
+   it has no branch.
+   Run `git fetch` in each repo first, so a merge made on the remote is seen.
+2. **Clean tree:** changes under `WORKDIR_ACTIVE` and `WORKDIR_DONE` do not count.
+3. **Occupied repository:** when a repo's checkout is on the branch of another part that is
+   not closed, leave it alone and `git worktree add` the new branch from
+   `origin/<BASE_BRANCH>` instead (never the stale local one), at
+   `WORKTREE_PATTERN` (default in the contract), adding its root to `.git/info/exclude`.
+4. **Record** the branch in the part's `.branch` and one row per repository in the
+   `## Repos` table of its `slice.md`: repo, the base commit the branch was cut from, path.
+
+For a part, `git fetch` and `git worktree add` are allowed on top of the list under `Never`.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as
@@ -144,6 +168,7 @@ back. The pull is fast-forward only, so local history is never rewritten.
   throughout this document as `spec-<number>` and `work/active/spec-<number>/`
 - `STORY_KEY_PATTERN` — the working branch's `<story-key>` part, in Step 3's ask
 - `WORKING_DIRECTORY` — the first `Requires` row
+- `WORKTREE_PATTERN` — where a part's worktree goes when the repository is occupied
 - `BASE_BRANCH` — the base every <component> is refreshed to, and what the working
   branch is cut off
 - `PREP_SKILL` — whether this skill is the project's prep step at all

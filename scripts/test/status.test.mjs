@@ -37,7 +37,10 @@ function status(files, { storyId = 'spec-0001', args = null } = {}) {
     writeFileSync(join(root, '.agents', 'profile.yaml'), PROFILE);
     const dir = join(root, 'work', 'active', storyId);
     mkdirSync(dir, { recursive: true });
-    for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), body);
+    }
 
     const run = spawnSync(process.execPath, [SCRIPT, ...(args ?? [storyId, '--json'])], {
       cwd: root, encoding: 'utf8',
@@ -203,4 +206,43 @@ test('--all lists the active stories without a story id', () => {
   assert.equal(code, 0);
   assert.equal(json.stories.length, 1);
   assert.equal(json.stories[0].storyId, 'spec-0001');
+});
+
+const SLICED = `${ROUTED}\n## Slices\n\n| # | Name | Type | ACs | Depends on |\n|---|---|---|---|---|\n| 1 | a | gate | AC-1 | — |\n| 2 | b | code | — | — |\n| 3 | c | gate | — | 1, 2 |\n`;
+
+test('a sliced spec lists its parts and what blocks them', () => {
+  const { json } = status({
+    'spec.md': SLICED, 'context.md': CONTEXT,
+    'slices/1-a/slice.md': '## Evidence\n\nok\n', 'slices/2-b/.branch': 'feat/x\n',
+  });
+  assert.deepEqual(json.slices.map((s) => s.status), ['closed', 'in-progress', 'blocked']);
+  assert.deepEqual(json.slices[2].blockedBy, [2]);
+  assert.equal(stage(json, 'design').status, 'skipped');
+  assert.equal(stage(json, 'sync').status, 'blocked');
+  assert.match(json.next.command, /spec-0001\.2$/);
+});
+
+test('with every part closed the spec is ready to close', () => {
+  const spec = SLICED.replace(/\| 2 \|.*\n\| 3 \|.*\n/, '');
+  const { json } = status({ 'spec.md': spec, 'context.md': CONTEXT, 'slices/1-a/slice.md': '## Evidence\n\nok\n' });
+  assert.equal(json.next.command, '/sdd-sync spec-0001');
+});
+
+test('a gate part goes straight to its close', () => {
+  const { json } = status({ 'spec.md': SLICED }, { args: ['spec-0001.1', '--json'] });
+  assert.equal(stage(json, 'design').status, 'skipped');
+  assert.equal(json.next.command, '/sdd-sync spec-0001.1');
+});
+
+test('a code part is routed before anything else', () => {
+  const { json } = status({ 'spec.md': SLICED }, { args: ['spec-0001.2', '--json'] });
+  assert.equal(json.next.command, '/sdd-route spec-0001.2');
+});
+
+test('a blocked part reports its dependencies and points at the one in the way', () => {
+  const { json } = status({ 'spec.md': SLICED }, { args: ['spec-0001.3', '--json'] });
+  assert.deepEqual(json.dependencies.map((d) => [d.id, d.status]), [['spec-0001.1', 'ready'], ['spec-0001.2', 'ready']]);
+  assert.equal(stage(json, 'sync').status, 'blocked');
+  assert.equal(json.next.blocked, true);
+  assert.equal(json.next.command, '/sdd-sync spec-0001.1');
 });

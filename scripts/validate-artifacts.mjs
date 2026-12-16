@@ -18,13 +18,14 @@
 
 import { loadProfile, listStories, storyIdMatcher, key } from './lib/profile.mjs';
 import { rel as toRel, machinePaths } from './lib/paths.mjs';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   readStory, frontMatter, acceptanceCriteria, clarificationMarkers,
   tasks, taskFiles, traceability, acCoverage, hasHeading, section,
   buildMode, BUILD_MODES, tier, TIERS, changeSurface, pipelineFootprint,
 } from './lib/story.mjs';
+import { parseSlices, sliceDirName, sliceIssues } from './lib/slices.mjs';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');
@@ -155,7 +156,8 @@ function validate(storyId) {
       issue('spec.md', '`## Acceptance Criteria` holds no `### AC-N:` heading — the ACs are the only contract with the rest of the pipeline');
     } else {
       acs.forEach((ac, i) => {
-        if (ac.number !== i + 1) {
+        // A part keeps the numbers its spec gave its criteria.
+        if (!story.slice && ac.number !== i + 1) {
           issue('spec.md', `${ac.id} breaks the numbering — ACs are numbered in order of appearance, expected AC-${i + 1} (line ${ac.line})`);
         }
         if (!ac.title) warn('spec.md', `${ac.id} has no title after the colon (line ${ac.line})`);
@@ -216,6 +218,26 @@ function validate(storyId) {
         }
       }
     }
+  }
+
+  // ── slices ────────────────────────────────────────────────────────────────
+  const slices = story.slice ? null : parseSlices(story.text.spec);
+  if (slices) {
+    for (const message of sliceIssues(slices, acs.map((a) => a.id), storyTier)) issue('spec.md', message);
+    notes.push(`${slices.length} slices`);
+    if (closed) {
+      for (const part of slices) {
+        const path = join(story.dir, 'slices', sliceDirName(part), 'slice.md');
+        const doc = existsSync(path) ? readFileSync(path, 'utf8') : '';
+        const done = part.type === 'gate'
+          ? Boolean(section(doc, 'Evidence'))
+          : /\*\*Synced:\*\*\s*\S/.test(section(doc, 'Closure') ?? '');
+        if (!done) issue('spec.md', `archived with slice ${part.number} (${part.name}) not closed`);
+      }
+    }
+  }
+  if (story.slice?.type === 'gate' && (story.files.design || story.files.plan)) {
+    warn('slice.md', 'a `gate` part closes with evidence — it has no design and no plan');
   }
 
   // ── design.md ─────────────────────────────────────────────────────────────
@@ -353,7 +375,8 @@ function validate(storyId) {
   // README § "The artifacts never name the pipeline". Reported once per artifact
   // with the first offending line, so a template pasted whole doesn't drown the
   // report in identical warnings.
-  const ARTIFACTS = [['spec', 'spec.md'], ['context', 'context.md'], ['design', 'design.md'], ['plan', 'plan.md']];
+  // A part's composed spec has no line numbers of its own: what it wrote is slice.md.
+  const ARTIFACTS = [story.slice ? ['slice', 'slice.md'] : ['spec', 'spec.md'], ['context', 'context.md'], ['design', 'design.md'], ['plan', 'plan.md']];
   for (const [id, name] of ARTIFACTS) {
     const marks = pipelineFootprint(story.text[id]);
     if (!marks.length) continue;

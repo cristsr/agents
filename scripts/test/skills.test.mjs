@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { discoverSkills, duplicateNames, isDir } from '../lib/skills.mjs';
@@ -92,4 +93,15 @@ test('isDir answers without throwing on a missing path', () => {
 test('this repo installs without a name collision', () => {
   // The real tree, not a fixture: the check that actually protects the install.
   assert.deepEqual(duplicateNames(discoverSkills(join(REPO, 'skills'))), []);
+});
+
+test('discoverSkills leaves out a skill git ignores', () => {
+  const root = tree(['mine', 'vendor']);
+  try {
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(join(root, '.git', 'info', 'exclude'), '/vendor/\n');
+    assert.deepEqual(discoverSkills(root).map((s) => s.name), ['mine']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

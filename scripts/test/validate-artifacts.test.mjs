@@ -40,7 +40,10 @@ function check(files, { storyId = 'spec-0001', args = [], done = false, profile 
     writeFileSync(join(root, '.agents', 'profile.yaml'), profile);
     const dir = join(root, 'work', done ? 'done' : 'active', storyId);
     mkdirSync(dir, { recursive: true });
-    for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), body);
+    }
 
     const run = spawnSync(process.execPath, [SCRIPT, ...(args.length ? args : [storyId])], {
       cwd: root, encoding: 'utf8',
@@ -513,4 +516,51 @@ test('an endpoint and a repo-relative path are not machine paths', () => {
   const { code, out } = check({ 'spec.md': spec });
   assert.equal(code, 0);
   assert.doesNotMatch(out, /WARNINGS/);
+});
+
+const slicesTable = (...rows) => `\n## Slices\n\n| # | Name | Type | ACs | Depends on |\n|---|---|---|---|---|\n${rows.join('\n')}\n`;
+const TWO_ACS = `${VALID_SPEC}\n### AC-2: A second rule\n\nTHE SYSTEM SHALL also do this.\n`;
+
+test('a sound slice declaration passes', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | code | AC-1 | — |', '| 2 | b | gate | AC-2 | 1 |');
+  assert.equal(check({ 'spec.md': spec }).code, 0);
+});
+
+test('a criterion in no slice is named', () => {
+  const { code, out } = check({ 'spec.md': TWO_ACS + slicesTable('| 1 | a | code | AC-1 | — |') });
+  assert.equal(code, 1);
+  assert.match(out, /AC-2 belongs to no slice/);
+});
+
+test('a part is numbered by its spec, not from one', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | code | AC-1 | — |', '| 2 | b | code | AC-2 | — |');
+  const { code, out } = check({ 'spec.md': spec }, { args: ['spec-0001.2'] });
+  assert.equal(code, 0, out);
+  assert.doesNotMatch(out, /numbering/);
+});
+
+test('an undeclared part cannot be validated', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | code | AC-1, AC-2 | — |');
+  assert.equal(check({ 'spec.md': spec }, { args: ['spec-0001.9'] }).code, 2);
+});
+
+test('a gate part has no plan', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | gate | AC-1, AC-2 | — |');
+  const { out } = check({ 'spec.md': spec, 'slices/1-a/plan.md': '### Task 0: x\n' }, { args: ['spec-0001.1'] });
+  assert.match(out, /gate/);
+});
+
+test('a spec cannot be archived with an open part', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | gate | AC-1, AC-2 | — |');
+  const open = check({ 'spec.md': spec }, { done: true });
+  assert.equal(open.code, 1);
+  assert.match(open.out, /slice 1/);
+  assert.equal(check({ 'spec.md': spec, 'slices/1-a/slice.md': '## Evidence\n\nok\n' }, { done: true }).code, 0);
+});
+
+test('what a part writes in slice.md is reported against slice.md', () => {
+  const spec = TWO_ACS + slicesTable('| 1 | a | gate | AC-1, AC-2 | — |');
+  const doc = '## Evidence\n\nwritten by /sync\n';
+  const { out } = check({ 'spec.md': spec, 'slices/1-a/slice.md': doc }, { args: ['spec-0001.1'] });
+  assert.match(out, /slice\.md: line 3 names the skill/);
 });

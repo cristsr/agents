@@ -40,6 +40,14 @@ skill is `/sdd-clarify` (or `/sdd-refine` if a design already exists).
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins. For a part, survey only what its criteria touch, in the paths of its
+`## Repos`, and write the part's `context.md`. A part is never clarified on its own: the next
+stage is `/sdd-design <part>` at `full` + `tdd`, otherwise `/sdd-plan <part>`.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

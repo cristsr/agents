@@ -46,6 +46,14 @@ in every row.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins. Run tasks, tests and the provenance check in each `Path` of
+`## Repos`. The branch gate applies to each of those checkouts. A `gate` part has nothing to
+build: hand off to `/sdd-sync <part>`.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

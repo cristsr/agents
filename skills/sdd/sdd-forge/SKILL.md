@@ -48,6 +48,14 @@ commits or pushes).
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. A spec without `## Slices` is unaffected. Where this section and the rows below disagree for a part, this section wins. A part is forged like a story (`/sdd-plan` → `/sdd-build` →
+`/sdd-sync <part>`), reading its own folder. Given a spec that declares parts, stop and list
+the ones that can start: a spec with parts is never forged whole.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as

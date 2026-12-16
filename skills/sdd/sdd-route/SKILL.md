@@ -40,6 +40,24 @@ only.
 
 ---
 
+## Parts of a sliced spec
+
+A part id (`spec-0010.2`) is resolved as `~/.agents/contracts/SLICES.md` says. Where this
+section and the contract below disagree, this section wins: proposing the parts is one more
+reason to ask, and `## Slices` one more section this skill writes.
+
+- **Review run on a spec:** when the criteria fall into pieces that ship separately (another
+  repository, a deploy in between, work that can run in parallel), propose a `## Slices`
+  table and ask. Write it only on the developer's approval; it is the one section this skill
+  adds beyond the route, and it joins the same question call as the others. A `fast` spec
+  has no parts. Hand off to the first part that can start: `/sdd-route <spec>.<n>`.
+- **A part id** (`code` parts only): an initial run that decides the part's own `tier` and
+  `build_mode` from its criteria, written in its `slice.md`, with their rationales. Create the
+  folder and `slice.md` if missing — even when both are the
+  defaults, since that file is what marks the part as routed. There is no review run and no route-log entry for a part.
+
+---
+
 ## Project profile (read first, always)
 
 Read `.agents/profile.yaml` from the project root before anything else, as
